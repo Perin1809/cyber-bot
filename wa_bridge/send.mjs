@@ -29,7 +29,11 @@ function toWhatsAppJid(target) {
   return `${digits}@s.whatsapp.net`;
 }
 
-async function runBridge({ authOnly, target, messagesFile }) {
+function isSessionLinked(creds) {
+  return Boolean(creds?.registered || creds?.account);
+}
+
+async function runBridge({ authOnly, pairPhone, target, messagesFile }) {
   const authDir = process.env.BAILEYS_AUTH_DIR
     ? path.resolve(process.env.BAILEYS_AUTH_DIR)
     : DEFAULT_AUTH_DIR;
@@ -40,11 +44,16 @@ async function runBridge({ authOnly, target, messagesFile }) {
     : JSON.parse(fs.readFileSync(path.resolve(messagesFile), "utf-8"));
 
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
-  if (!authOnly && !state.creds.registered && !state.creds.me?.id) {
+  if (!authOnly && !isSessionLinked(state.creds)) {
     console.error(
-      "WhatsApp session is not linked yet. Run `node wa_bridge/send.mjs --auth` and scan the QR code first."
+      "WhatsApp session is not linked yet. Run `node wa_bridge/send.mjs --auth` (or `--pair <digits>`) first."
     );
     process.exit(2);
+  }
+
+  if (authOnly && isSessionLinked(state.creds)) {
+    console.log("WhatsApp session is already linked.");
+    process.exit(0);
   }
 
   const { version } = await fetchLatestBaileysVersion();
@@ -52,6 +61,7 @@ async function runBridge({ authOnly, target, messagesFile }) {
 
   let finished = false;
   let sendingStarted = false;
+  let pairingRequested = false;
   const ackWaiters = new Map();
 
   function waitForServerAck(msgId, timeoutMs = 8000) {
@@ -94,15 +104,31 @@ async function runBridge({ authOnly, target, messagesFile }) {
       const { connection, lastDisconnect, qr } = update;
 
       if (qr && authOnly) {
-        console.log("\nScan this QR code in WhatsApp -> Linked Devices -> Link a Device:\n");
-        qrcodeTerminal.generate(qr, { small: true });
+        if (pairPhone && !pairingRequested) {
+          pairingRequested = true;
+          try {
+            const digits = String(pairPhone).replace(/\D/g, "");
+            const code = await sock.requestPairingCode(digits);
+            const formatted = code?.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+            console.log("==================================================");
+            console.log(`WHATSAPP PAIRING CODE: ${formatted}`);
+            console.log("In WhatsApp: Linked Devices -> Link a Device -> Link with phone number instead");
+            console.log("==================================================");
+          } catch (err) {
+            console.error("Failed to request WhatsApp pairing code:", err);
+            process.exit(1);
+          }
+        } else if (!pairPhone) {
+          console.log("\nScan this QR code in WhatsApp -> Linked Devices -> Link a Device:\n");
+          qrcodeTerminal.generate(qr, { small: true });
+        }
       }
 
       if (connection === "open" && !sendingStarted) {
         sendingStarted = true;
         if (authOnly) {
-          console.log("\nWhatsApp linked successfully! Waiting 2s to save session...");
-          await new Promise((r) => setTimeout(r, 2000));
+          console.log("\nWhatsApp linked successfully! Waiting 3s to save session...");
+          await new Promise((r) => setTimeout(r, 3000));
           finished = true;
           sock.end(undefined);
           process.exit(0);
@@ -145,7 +171,7 @@ async function runBridge({ authOnly, target, messagesFile }) {
           }, 1000);
         } else {
           console.error(
-            "WhatsApp session logged out. Delete data/baileys_auth and run `node wa_bridge/send.mjs --auth` again."
+            "WhatsApp session logged out. Delete data/baileys_auth and re-link."
           );
           process.exit(1);
         }
@@ -158,23 +184,30 @@ async function runBridge({ authOnly, target, messagesFile }) {
       console.error("Timed out waiting for WhatsApp connection.");
       process.exit(1);
     }
-  }, authOnly ? 180000 : 90000);
+  }, authOnly ? 300000 : 90000);
 
   await connect();
 }
 
 const args = process.argv.slice(2);
 if (args[0] === "--auth") {
-  runBridge({ authOnly: true }).catch((err) => {
+  runBridge({ authOnly: true, pairPhone: null }).catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+} else if (args[0] === "--pair" && args[1]) {
+  runBridge({ authOnly: true, pairPhone: args[1] }).catch((err) => {
     console.error(err);
     process.exit(1);
   });
 } else if (args.length >= 2) {
-  runBridge({ authOnly: false, target: args[0], messagesFile: args[1] }).catch((err) => {
+  runBridge({ authOnly: false, pairPhone: null, target: args[0], messagesFile: args[1] }).catch((err) => {
     console.error(err);
     process.exit(1);
   });
 } else {
-  console.error("Usage:\n  node wa_bridge/send.mjs --auth\n  node wa_bridge/send.mjs <phone_number> <messages_json_file>");
+  console.error(
+    "Usage:\n  node wa_bridge/send.mjs --auth\n  node wa_bridge/send.mjs --pair <phone_digits>\n  node wa_bridge/send.mjs <phone_number> <messages_json_file>"
+  );
   process.exit(1);
 }
