@@ -188,17 +188,20 @@ A workflow file is already included at [.github/workflows/daily_brief.yml](.gith
 
 > Note: GitHub scheduled crons may experience a few minutes of queue delay around peak UTC hours.
 
-### Option B: Render (Background Worker)
-1. Push your code to GitHub.
-2. In [Render](https://render.com/), create a **New → Background Worker** connected to your repo.
-3. Set:
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `python main.py`
-4. Add your environment variables from `.env.example` under **Environment**.
-   *(Alternatively, create a Render **Cron Job** running `python main.py --once` at `0 2 * * *`.)*
+### Option B: Railway (Docker + Persistent Volume — Keeps Baileys With PC Off)
+A `Dockerfile` is included so both Python and Node.js (Baileys) work automatically.
 
-### Option C: Railway
-1. Push your code to GitHub.
-2. In [Railway](https://railway.app/), click **New Project → Deploy from GitHub repo**.
-3. Set the start command to `python main.py` (for always-on APScheduler) or configure a Railway Cron Schedule (`0 2 * * *`) running `python main.py --once`.
-4. Add all variables from `.env.example` in the **Variables** tab.
+1. In [Railway](https://railway.app/), click **New Project → Deploy from GitHub repo** and pick `Perin1809/cyber-bot`.
+2. In your service **Volumes** tab, mount a persistent volume at **`/app/data`** (this preserves your SQLite DB and WhatsApp QR session).
+3. In **Variables**, add:
+   - `WHATSAPP_PROVIDER=baileys`
+   - `GEMINI_API_KEY=<your-key>`
+   - `GEMINI_MODEL=gemini-3.5-flash-lite`
+   - `WHATSAPP_TO=whatsapp:+91XXXXXXXXXX`
+4. Link WhatsApp once by opening the Railway service shell (or deploying once with `node wa_bridge/send.mjs --auth`) and scanning the QR code, or uploading `data/baileys_auth` to `/app/data/baileys_auth`.
+5. `APScheduler` in `main.py` runs continuously and sends daily at **7:30 AM IST**.
+
+### Option C: Render (Docker Background Worker + Persistent Disk)
+A `render.yaml` Blueprint is included in the repo.
+1. In [Render](https://render.com/), create a **New → Blueprint** (or **Background Worker** with **Docker** runtime) connected to `Perin1809/cyber-bot`.
+2. Attach a persistent disk at **`/app/data`**, add `GEMINI_API_KEY` and `WHATSAPP_TO` under **Environment**, and link your WhatsApp session once in the Render Shell (`node wa_bridge/send.mjs --auth`).
