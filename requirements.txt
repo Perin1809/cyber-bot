@@ -1,0 +1,20 @@
+# Core scheduling & environment
+APScheduler>=3.10.4,<4.0.0
+python-dotenv>=1.0.1
+tzdata>=2024.1
+
+# News & vulnerability feeds
+feedparser>=6.0.11
+requests>=2.32.0
+beautifulsoup4>=4.12.3
+python-dateutil>=2.9.0
+
+# Google Gemini AI (Interactions API)
+google-genai>=3.5.0
+pydantic>=2.7.0
+
+# WhatsApp delivery via Twilio
+twilio>=9.0.0
+
+# Testing
+pytest>=8.0.0

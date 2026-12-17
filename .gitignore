@@ -1,0 +1,19 @@
+# Secrets and environment
+.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Runtime database and logs
+data/
+logs/
+*.db
+*.log
+
+# Node WhatsApp bridge dependencies
+wa_bridge/node_modules/
