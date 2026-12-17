@@ -1,0 +1,11 @@
+{
+  "name": "cyber-bot-wa-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "baileys": "^7.2.3",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
