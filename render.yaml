@@ -1,0 +1,30 @@
+services:
+  - type: worker
+    name: cyber-security-whatsapp-bot
+    runtime: docker
+    plan: starter
+    disk:
+      name: cyber-bot-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: WHATSAPP_PROVIDER
+        value: baileys
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: SCHEDULE_HOUR
+        value: "7"
+      - key: SCHEDULE_MINUTE
+        value: "30"
+      - key: LOOKBACK_HOURS
+        value: "24"
+      - key: NVD_MIN_CVSS
+        value: "7.0"
+      - key: MAX_MESSAGE_CHARS
+        value: "4096"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: WHATSAPP_TO
+        sync: false
