@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
+import re
+import shutil
 import signal
+import subprocess
 import sys
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.blocking import BlockingScheduler
@@ -116,8 +121,46 @@ def run_daily_brief(*, dry_run: bool = False, ignore_history: bool = False) -> l
     return messages
 
 
+def _ensure_baileys_linked_on_boot() -> None:
+    """In cloud deployments (Railway/Render), request a WhatsApp pairing code if not linked yet."""
+    provider = os.getenv("WHATSAPP_PROVIDER", "twilio").strip().lower()
+    if provider != "baileys":
+        return
+
+    auth_dir = Path(os.getenv("BAILEYS_AUTH_DIR", "data/baileys_auth").strip() or "data/baileys_auth")
+    creds_path = auth_dir / "creds.json"
+    if creds_path.exists():
+        try:
+            creds = json.loads(creds_path.read_text(encoding="utf-8"))
+            if creds.get("registered") or creds.get("account"):
+                return
+        except Exception:
+            pass
+
+    raw_to = os.getenv("WHATSAPP_TO", "").strip()
+    digits = re.sub(r"\D", "", raw_to)
+    if not digits:
+        logger.warning("Baileys auth missing and WHATSAPP_TO is empty; skipping auto-pair.")
+        return
+
+    node_bin = os.getenv("NODE_BIN", "").strip() or shutil.which("node") or r"C:\Program Files\nodejs\node.exe"
+    script_path = Path(__file__).resolve().parent / "wa_bridge" / "send.mjs"
+    if not script_path.exists():
+        return
+
+    logger.info("Baileys session not linked yet. Requesting pairing code for %s...", digits)
+    subprocess.run([node_bin, str(script_path), "--pair", digits], check=False)
+
+
 def start_scheduler() -> None:
     """Start APScheduler blocking scheduler for daily 7:30 AM Asia/Kolkata execution."""
+    _ensure_baileys_linked_on_boot()
+    if os.getenv("RUN_TEST_ON_BOOT", "").strip() == "1":
+        try:
+            run_daily_brief(ignore_history=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("Initial RUN_TEST_ON_BOOT run failed: %s", exc)
+
     timezone_name = os.getenv("TIMEZONE", "Asia/Kolkata").strip() or "Asia/Kolkata"
     hour = _env_int("SCHEDULE_HOUR", 7)
     minute = _env_int("SCHEDULE_MINUTE", 30)
