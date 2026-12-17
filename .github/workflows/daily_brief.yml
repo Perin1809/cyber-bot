@@ -1,0 +1,62 @@
+name: Cyber Security Daily Brief
+
+on:
+  schedule:
+    # 02:00 UTC == 07:30 AM IST (Asia/Kolkata, UTC+5:30)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  send-daily-brief:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore sent-items SQLite database
+        uses: actions/cache@v4
+        with:
+          path: data/sent_items.db
+          key: cyber-bot-db-${{ github.run_id }}
+          restore-keys: |
+            cyber-bot-db-
+
+      - name: Run Cyber Security Daily Brief
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          WHATSAPP_PROVIDER: ${{ secrets.WHATSAPP_PROVIDER || 'meta' }}
+          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_WHATSAPP_FROM: ${{ secrets.TWILIO_WHATSAPP_FROM }}
+          TWILIO_CONTENT_SID: ${{ secrets.TWILIO_CONTENT_SID }}
+          META_WHATSAPP_TOKEN: ${{ secrets.META_WHATSAPP_TOKEN }}
+          META_PHONE_NUMBER_ID: ${{ secrets.META_PHONE_NUMBER_ID }}
+          META_API_VERSION: ${{ vars.META_API_VERSION || 'v23.0' }}
+          META_TEMPLATE_NAME: ${{ secrets.META_TEMPLATE_NAME }}
+          META_TEMPLATE_LANG: ${{ vars.META_TEMPLATE_LANG || 'en_US' }}
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          TIMEZONE: Asia/Kolkata
+          LOOKBACK_HOURS: "24"
+          NVD_MIN_CVSS: "7.0"
+          MAX_MESSAGE_CHARS: ${{ vars.MAX_MESSAGE_CHARS || '4096' }}
+        run: python main.py --once
+
+      - name: Upload run logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyber-bot-logs-${{ github.run_number }}
+          path: logs/
+          retention-days: 14
