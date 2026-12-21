@@ -332,16 +332,16 @@ def test_twilio_sender_uses_content_sid_when_configured() -> None:
         sender = TwilioWhatsAppSender(
             account_sid="AC123",
             auth_token="tok",
-            from_number="+17372508034",
-            to_number="+917990920350",
+            from_number="+14155238886",
+            to_number="+919876543210",
             content_sid="HX123456",
         )
         sids = sender.send(["Daily brief text"])
 
     assert sids == ["SM999"]
     mock_client.messages.create.assert_called_once_with(
-        from_="whatsapp:+17372508034",
-        to="whatsapp:+917990920350",
+        from_="whatsapp:+14155238886",
+        to="whatsapp:+919876543210",
         content_sid="HX123456",
         content_variables='{"1": "Daily brief text"}',
     )
@@ -358,7 +358,7 @@ def test_evolution_sender_posts_expected_payload() -> None:
             base_url="http://localhost:8080/",
             api_key="evo-secret",
             instance="cyber-bot",
-            to_number="whatsapp:+917990920350",
+            to_number="whatsapp:+919876543210",
         )
         ids = sender.send(["Hello Evolution"])
 
@@ -366,7 +366,7 @@ def test_evolution_sender_posts_expected_payload() -> None:
     mock_post.assert_called_once_with(
         "http://localhost:8080/message/sendText/cyber-bot",
         headers={"Content-Type": "application/json", "apikey": "evo-secret"},
-        json={"number": "917990920350", "text": "Hello Evolution"},
+        json={"number": "919876543210", "text": "Hello Evolution"},
         timeout=20,
     )
 
@@ -382,7 +382,7 @@ def test_waha_sender_posts_expected_payload() -> None:
             base_url="http://localhost:3000/",
             api_key="waha-key",
             session="default",
-            to_number="whatsapp:+917990920350",
+            to_number="whatsapp:+919876543210",
         )
         ids = sender.send(["Hello WAHA"])
 
@@ -394,7 +394,7 @@ def test_waha_sender_posts_expected_payload() -> None:
             "Content-Type": "application/json",
             "X-Api-Key": "waha-key",
         },
-        json={"session": "default", "chatId": "917990920350@c.us", "text": "Hello WAHA"},
+        json={"session": "default", "chatId": "919876543210@c.us", "text": "Hello WAHA"},
         timeout=20,
     )
 
@@ -402,7 +402,7 @@ def test_waha_sender_posts_expected_payload() -> None:
 def test_get_whatsapp_sender_switches_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WHATSAPP_PROVIDER", "waha")
     monkeypatch.setenv("WAHA_BASE_URL", "http://localhost:3000")
-    monkeypatch.setenv("WHATSAPP_TO", "whatsapp:+917990920350")
+    monkeypatch.setenv("WHATSAPP_TO", "whatsapp:+919876543210")
     sender = get_whatsapp_sender()
     assert isinstance(sender, WahaWhatsAppSender)
 
@@ -427,7 +427,7 @@ def test_meta_cloud_sender_posts_expected_payload() -> None:
         sender = MetaCloudWhatsAppSender(
             access_token="meta-tok",
             phone_number_id="987654321",
-            to_number="whatsapp:+917990920350",
+            to_number="whatsapp:+919876543210",
             api_version="v23.0",
             template_name="",
         )
@@ -443,7 +443,7 @@ def test_meta_cloud_sender_posts_expected_payload() -> None:
         json={
             "messaging_product": "whatsapp",
             "recipient_type": "individual",
-            "to": "917990920350",
+            "to": "919876543210",
             "type": "text",
             "text": {"preview_url": False, "body": "Hello Meta"},
         },
@@ -460,7 +460,7 @@ def test_baileys_sender_invokes_node_bridge(tmp_path: Path) -> None:
     mock_proc = SimpleNamespace(returncode=0, stdout='{"ids": ["MSG123"]}\n', stderr="")
     with patch("sender.subprocess.run", return_value=mock_proc) as mock_run:
         sender = BaileysWhatsAppSender(
-            to_number="whatsapp:+917990920350",
+            to_number="whatsapp:+919876543210",
             node_bin=str(fake_node),
             script_path=str(fake_script),
         )
@@ -470,7 +470,7 @@ def test_baileys_sender_invokes_node_bridge(tmp_path: Path) -> None:
     called_cmd = mock_run.call_args[0][0]
     assert called_cmd[0] == str(fake_node)
     assert called_cmd[1] == str(fake_script)
-    assert called_cmd[2] == "917990920350"
+    assert called_cmd[2] == "919876543210"
 
 
 def test_summarize_items_with_mocked_gemini_interactions() -> None:
