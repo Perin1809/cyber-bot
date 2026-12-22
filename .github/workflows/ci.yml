@@ -42,7 +42,7 @@ jobs:
         run: python -m compileall -q collectors tests main.py db.py formatter.py models.py sender.py summarizer.py utils.py
 
       - name: Run pytest suite
-        run: pytest -v --tb=short
+        run: python -m pytest -v --tb=short
 
       - name: Smoke-test sample digest formatting (offline)
         run: |
