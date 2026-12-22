@@ -41,6 +41,18 @@ Turn on automatic OS updates and phishing-resistant MFA.
 _Sources: The Hacker News, BleepingComputer, NVD (CVSS >= 7.0)_
 ```
 
+### Live WhatsApp Delivery Screenshots (`22 Dec 2026`, `7:30 am IST`)
+
+End-to-end daily brief delivered directly to WhatsApp (no phone numbers or personal details shown):
+
+| Top News (1–3) | Top News (4–5) & Active Threats |
+| :---: | :---: |
+| ![WhatsApp Brief — Top News 1 to 3](docs/screenshots/whatsapp_brief_1_top_news.png) | ![WhatsApp Brief — Top News 4 to 5 and Active Threats](docs/screenshots/whatsapp_brief_2_news_threats.png) |
+
+| Active Threats & Serious CVEs | Serious CVEs, Tip of the Day & Sources |
+| :---: | :---: |
+| ![WhatsApp Brief — Active Threats and CVEs](docs/screenshots/whatsapp_brief_3_threats_cves.png) | ![WhatsApp Brief — CVEs, Tip of the Day and Sources](docs/screenshots/whatsapp_brief_4_cves_footer.png) |
+
 ### End-to-End CI & Sample Brief Screenshots
 
 Captured directly from GitHub Actions (`ubuntu-latest`, Python 3.11 & 3.12 matrix) running `python -m compileall`, `python -m pytest -v --tb=short` (18/18 passing), and the offline `formatter.py` smoke test with anonymized data:
@@ -302,7 +314,7 @@ cyber-bot/
 ├── .github/workflows/
 │   ├── ci.yml                         # Continuous CI (Python 3.11/3.12 pytest + smoke test)
 │   └── daily_brief.yml                # GitHub Actions daily cron (02:00 UTC / 07:30 IST)
-├── docs/screenshots/                  # CI run & offline sample brief screenshots
+├── docs/screenshots/                  # Live WhatsApp, CI run & sample brief screenshots
 ├── collectors/
 │   ├── __init__.py
 │   ├── cisa_kev.py                    # CISA KEV JSON catalog collector
