@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Syntax check (compileall)
+        run: python -m compileall -q collectors tests main.py db.py formatter.py models.py sender.py summarizer.py utils.py
+
+      - name: Run pytest suite
+        run: python -m pytest -v --tb=short
+
+      - name: Smoke-test sample digest formatting (offline)
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime, timezone
+          from formatter import format_digest_text, split_message
+          from models import CveBrief, DailyDigest, NewsBrief, ThreatBrief
+
+          digest = DailyDigest(
+              top_news=[
+                  NewsBrief(
+                      title="Zero-Day Patched in Gateway",
+                      summary_line1="Vendor released an emergency patch for active attacks.",
+                      summary_line2="Admins are urged to upgrade immediately.",
+                      link="https://thehackernews.com/story1",
+                      source="The Hacker News",
+                  )
+              ],
+              active_threats=[
+                  ThreatBrief(
+                      category="Ransomware",
+                      summary="New campaign targets unpatched edge appliances.",
+                      link="https://bleepingcomputer.com/story2",
+                  )
+              ],
+              serious_cves=[
+                  CveBrief(
+                      cve_id="CVE-2026-8888",
+                      severity="CRITICAL (9.8)",
+                      product="ExampleServer",
+                      fix_available="Yes (patch referenced)",
+                      summary="Unauthenticated remote code execution flaw.",
+                      link="https://nvd.nist.gov/vuln/detail/CVE-2026-8888",
+                  )
+              ],
+              tip_of_the_day="Turn on automatic OS updates and phishing-resistant MFA.",
+          )
+          text = format_digest_text(
+              digest,
+              sources=["The Hacker News", "BleepingComputer", "NVD (CVSS >= 7.0)"],
+              timezone_name="Asia/Kolkata",
+              now=datetime.now(timezone.utc),
+          )
+          msgs = split_message(text)
+          assert len(msgs) >= 1 and "Cyber Security Daily Brief" in msgs[0]
+          print(msgs[0])
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("### End-to-End Sample Brief (Offline Smoke Test)\n\n```text\n")
+                  fh.write(msgs[0])
+                  fh.write("\n```\n")
+          PY
