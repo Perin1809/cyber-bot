@@ -3,6 +3,7 @@
 An automated Python 3.11+ bot that collects the last 24 hours of cybersecurity news, CISA alerts, CISA Known Exploited Vulnerabilities (KEV), and NVD high/critical CVEs (CVSS >= 7.0), produces grounded summaries with **Google Gemini**, and delivers a concise daily brief to WhatsApp at **7:30 AM IST (`Asia/Kolkata`)**.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![CI](https://github.com/Perin1809/cyber-bot/actions/workflows/ci.yml/badge.svg)
 ![Google Gemini](https://img.shields.io/badge/AI-Google%20Gemini-4285F4?logo=google&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
@@ -40,7 +41,13 @@ Turn on automatic OS updates and phishing-resistant MFA.
 _Sources: The Hacker News, BleepingComputer, NVD (CVSS >= 7.0)_
 ```
 
-> **Note:** Live WhatsApp and terminal screenshots / a redacted demo GIF are planned as a follow-up update once verified with placeholder contact details.
+### End-to-End CI & Sample Brief Screenshots
+
+Captured directly from GitHub Actions (`ubuntu-latest`, Python 3.11 & 3.12 matrix) running `python -m compileall`, `python -m pytest -v --tb=short` (18/18 passing), and the offline `formatter.py` smoke test with anonymized data:
+
+![GitHub Actions CI passing matrix and rendered End-to-End Sample Brief summary](docs/screenshots/ci_overview_summary.png)
+
+![pytest verbose output showing 18 passed tests in Python 3.12 CI job](docs/screenshots/pytest_ci_results.png)
 
 ---
 
@@ -292,7 +299,10 @@ The test suite uses mocks and temporary SQLite databases (no live API keys or ne
 
 ```text
 cyber-bot/
-├── .github/workflows/daily_brief.yml  # GitHub Actions daily cron (02:00 UTC / 07:30 IST)
+├── .github/workflows/
+│   ├── ci.yml                         # Continuous CI (Python 3.11/3.12 pytest + smoke test)
+│   └── daily_brief.yml                # GitHub Actions daily cron (02:00 UTC / 07:30 IST)
+├── docs/screenshots/                  # CI run & offline sample brief screenshots
 ├── collectors/
 │   ├── __init__.py
 │   ├── cisa_kev.py                    # CISA KEV JSON catalog collector
@@ -340,8 +350,8 @@ cyber-bot/
 - **Direct dependency note:** `summarizer.py` imports `httpx2`; if installing in a fresh environment where it is not pulled in transitively, install/pin dependencies explicitly after verifying in your virtual environment.
 
 ### Roadmap
-- [ ] Add GitHub Actions CI workflow to run `pytest` automatically on every push and pull request
-- [ ] Add genuine redacted screenshots / short demo GIF of a sample briefing and terminal run
+- [x] Add GitHub Actions CI workflow to run `pytest` automatically on every push and pull request
+- [x] Add genuine redacted screenshots of the end-to-end sample briefing and CI test run
 - [ ] Make RSS feeds configurable via a JSON/YAML file so users can add/remove sources without editing code
 - [ ] Add optional Slack / Discord / Telegram delivery adapters alongside WhatsApp
 - [ ] Include MITRE ATT&CK / exploitability context tags where present in authoritative feeds
